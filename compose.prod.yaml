@@ -1,0 +1,58 @@
+# Overlay für den Produktivbetrieb (On-Premises).
+# Unterschiede zur Entwicklung:
+#   - unveränderliche Images, kein Quellcode-Mount, kein Test-LDAP
+#   - restart: always, Ressourcenlimits, schreibgeschützte Container-Dateisysteme
+#   - Datenbank von außen nicht erreichbar
+services:
+  db:
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2g
+
+  backend:
+    restart: always
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 1g
+
+  frontend:
+    restart: always
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128m
+
+  proxy:
+    restart: always
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256m
+    # Beispiel: Logs zusätzlich an zentralen Syslog-/Graylog-Server senden
+    # logging:
+    #   driver: syslog
+    #   options:
+    #     syslog-address: "udp://syslog.example.org:514"
+    #     tag: "lagerfuchs-proxy"

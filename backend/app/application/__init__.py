@@ -1,0 +1,1 @@
+"""Anwendungsschicht: Anwendungsfälle und Geschäftsregeln."""

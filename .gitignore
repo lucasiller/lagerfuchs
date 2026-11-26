@@ -1,0 +1,32 @@
+# Geheimnisse und umgebungsspezifische Dateien
+.env
+certs/server/*
+certs/ca/*
+certs/selfsigned-ca/
+!certs/server/.gitkeep
+!certs/ca/.gitkeep
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Node
+node_modules/
+dist/
+
+# Editor / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Backups gehören nicht ins Repository
+*.dump
+*.tar.gz
+
+# Erzeugtes Teams-App-Paket
+deploy/teams/*.zip
+.installed

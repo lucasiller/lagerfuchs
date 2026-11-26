@@ -1,0 +1,23 @@
+# Optional: Lagerfuchs als systemd-Dienst.
+# Die Container starten bereits über ihre Restart-Policy automatisch mit dem
+# Docker-Daemon. Diese Unit sorgt zusätzlich für einen definierten Start/Stopp
+# und macht den Stack per "systemctl status lagerfuchs" sichtbar.
+#
+#   sudo cp deploy/systemd/lagerfuchs.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now lagerfuchs
+[Unit]
+Description=Lagerfuchs (Docker Compose)
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/lagerfuchs
+ExecStart=/usr/bin/docker compose up -d --remove-orphans
+ExecStop=/usr/bin/docker compose stop
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

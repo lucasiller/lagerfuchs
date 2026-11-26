@@ -1,0 +1,59 @@
+# Testverzeichnis für die Entwicklungsumgebung (NUR Dev/Demo!).
+# Bildet eine typische AD-Struktur nach: drei Gruppen = drei Rollen.
+# Alle Testbenutzer haben dasselbe Passwort (siehe userPassword unten).
+
+dn: ou=users,dc=lab,dc=local
+objectClass: organizationalUnit
+ou: users
+
+dn: ou=groups,dc=lab,dc=local
+objectClass: organizationalUnit
+ou: groups
+
+dn: uid=admin.demo,ou=users,dc=lab,dc=local
+objectClass: inetOrgPerson
+uid: admin.demo
+cn: Anna Admin
+sn: Admin
+mail: admin.demo@lab.local
+userPassword: Lagerfuchs-Dev-1!
+
+dn: uid=lager.demo,ou=users,dc=lab,dc=local
+objectClass: inetOrgPerson
+uid: lager.demo
+cn: Lars Lagerverwalter
+sn: Lagerverwalter
+mail: lager.demo@lab.local
+userPassword: Lagerfuchs-Dev-1!
+
+dn: uid=leser.demo,ou=users,dc=lab,dc=local
+objectClass: inetOrgPerson
+uid: leser.demo
+cn: Lea Leser
+sn: Leser
+mail: leser.demo@lab.local
+userPassword: Lagerfuchs-Dev-1!
+
+# Benutzer ohne Lagerfuchs-Gruppe: Anmeldung muss abgelehnt werden
+dn: uid=gast.demo,ou=users,dc=lab,dc=local
+objectClass: inetOrgPerson
+uid: gast.demo
+cn: Gustav Gast
+sn: Gast
+mail: gast.demo@lab.local
+userPassword: Lagerfuchs-Dev-1!
+
+dn: cn=lagerfuchs-admins,ou=groups,dc=lab,dc=local
+objectClass: groupOfNames
+cn: lagerfuchs-admins
+member: uid=admin.demo,ou=users,dc=lab,dc=local
+
+dn: cn=lagerfuchs-lagerverwalter,ou=groups,dc=lab,dc=local
+objectClass: groupOfNames
+cn: lagerfuchs-lagerverwalter
+member: uid=lager.demo,ou=users,dc=lab,dc=local
+
+dn: cn=lagerfuchs-leser,ou=groups,dc=lab,dc=local
+objectClass: groupOfNames
+cn: lagerfuchs-leser
+member: uid=leser.demo,ou=users,dc=lab,dc=local

@@ -1,0 +1,51 @@
+{
+  "$schema": "https://developer.microsoft.com/en-us/json-schemas/teams/v1.17/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.17",
+  "version": "1.0.0",
+  "id": "5f1c8a2e-3b7d-4c59-9e41-7a0d6b2c8f13",
+  "developer": {
+    "name": "__DEVELOPER__",
+    "websiteUrl": "https://__FQDN__/",
+    "privacyUrl": "https://__FQDN__/",
+    "termsOfUseUrl": "https://__FQDN__/"
+  },
+  "name": {
+    "short": "Lagerfuchs",
+    "full": "Lagerfuchs – Lagerbestandsverwaltung"
+  },
+  "description": {
+    "short": "Lagerbestände verwalten – schnelle Entnahme",
+    "full": "Lagerfuchs verwaltet Lagerbestände in Lagern, Technikräumen und Werkstätten. Der Tab öffnet die schnelle Entnahme: Artikel suchen oder scannen, Menge wählen, fertig. Die Anwendung läuft vollständig auf dem eigenen Server; Teams zeigt sie lediglich an."
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "accentColor": "#183a4a",
+  "staticTabs": [
+    {
+      "entityId": "entnahme",
+      "name": "Entnahme",
+      "contentUrl": "https://__FQDN__/entnahme",
+      "websiteUrl": "https://__FQDN__/entnahme",
+      "scopes": ["personal"]
+    },
+    {
+      "entityId": "artikel",
+      "name": "Artikel",
+      "contentUrl": "https://__FQDN__/artikel",
+      "websiteUrl": "https://__FQDN__/artikel",
+      "scopes": ["personal"]
+    },
+    {
+      "entityId": "dashboard",
+      "name": "Dashboard",
+      "contentUrl": "https://__FQDN__/",
+      "websiteUrl": "https://__FQDN__/",
+      "scopes": ["personal"]
+    }
+  ],
+  "showLoadingIndicator": false,
+  "permissions": [],
+  "validDomains": ["__FQDN__"]
+}

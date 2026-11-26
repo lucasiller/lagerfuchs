@@ -1,0 +1,1 @@
+"""Infrastrukturschicht: Datenbank und Verzeichnisdienst."""

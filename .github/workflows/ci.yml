@@ -1,0 +1,86 @@
+# Prüfungen bei jedem Push und Pull Request:
+#   Linting und Formatierung (ruff), Typprüfung (TypeScript), Backend-Tests gegen PostgreSQL,
+#   Produktions-Build, Schwachstellen-, Konfigurations- und Geheimnis-Scan (Trivy).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: lagerfuchs
+          POSTGRES_USER: lagerfuchs
+          POSTGRES_PASSWORD: ci-nur-fuer-tests
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U lagerfuchs" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      POSTGRES_DB: lagerfuchs
+      POSTGRES_USER: lagerfuchs
+      POSTGRES_PASSWORD: ci-nur-fuer-tests
+      DB_HOST: localhost
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/constraints.txt
+      # constraints.txt nennt jedes Paket mit fester Version – ohne Abhängigkeitsauflösung installieren
+      - run: pip install --no-deps -r constraints.txt
+      - run: ruff check app tests
+      - run: ruff format --check app tests
+      - run: pytest -q
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
+  installer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -S warning install.sh scripts/*.sh
+
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # Abhängigkeiten, Dockerfiles/Compose und versehentlich eingecheckte Geheimnisse
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          scan-type: fs
+          scanners: vuln,misconfig,secret
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+          skip-dirs: dev

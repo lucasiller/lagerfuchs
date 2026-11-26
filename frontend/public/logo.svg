@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Lagerfuchs">
+  <!-- Lagerfuchs-Bildmarke: geometrischer Fuchskopf auf Petrol.
+       Dieselben Punkte verwendet scripts/make-icons.ps1 für die PNG-Icons. -->
+  <rect width="512" height="512" rx="114" fill="#183a4a"/>
+  <path fill="#e8742c" d="M132 104 214 184h84l82-80 14 150-138 164-138-164Z"/>
+  <path fill="#b8501a" d="M150 146 196 190l-52 34ZM362 146l-46 44 52 34Z"/>
+  <path fill="#ffffff" d="M118 254 204 290l52 48 52-48 86-36-138 164Z"/>
+  <path fill="#183a4a" d="M232 382h48l-24 30Z"/>
+  <circle cx="204" cy="252" r="15" fill="#183a4a"/>
+  <circle cx="308" cy="252" r="15" fill="#183a4a"/>
+</svg>

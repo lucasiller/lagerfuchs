@@ -1,0 +1,6 @@
+# Einheitliche LF-Zeilenenden, damit Shell-Skripte und Container-Dateien
+# auch nach einem Checkout unter Windows funktionieren.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.lbx binary

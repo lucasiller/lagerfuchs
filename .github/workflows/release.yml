@@ -1,0 +1,88 @@
+# Veröffentlichung: ein Tag "vX.Y.Z" baut die Images für amd64 und arm64, prüft sie mit Trivy,
+# lädt sie in die GitHub Container Registry (ghcr.io/<owner>/lagerfuchs-backend|frontend) und
+# legt ein GitHub-Release mit Installationsskript und Offline-Image-Archiv an.
+#
+#   git tag v0.2.0 && git push origin v0.2.0
+name: Release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: write
+  packages: write
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        component: [backend, frontend]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/lagerfuchs-${{ matrix.component }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=latest
+          labels: |
+            org.opencontainers.image.title=Lagerfuchs ${{ matrix.component }}
+            org.opencontainers.image.licenses=AGPL-3.0-only
+
+      # Erst lokal (amd64) bauen und scannen – veröffentlicht wird nur ein sauberes Image
+      - name: Build für den Scan
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.component }}
+          target: prod
+          load: true
+          tags: scan/${{ matrix.component }}:test
+      - uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: scan/${{ matrix.component }}:test
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Build und Push (amd64, arm64)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.component }}
+          target: prod
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+  release:
+    needs: images
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Offline-Archiv für Server ohne Internetzugang (amd64)
+        run: |
+          set -euo pipefail
+          VERSION=${GITHUB_REF_NAME#v}
+          OWNER=${GITHUB_REPOSITORY_OWNER,,}
+          IMAGES="ghcr.io/$OWNER/lagerfuchs-backend:$VERSION ghcr.io/$OWNER/lagerfuchs-frontend:$VERSION postgres:17-alpine nginx:1.30-alpine"
+          for image in $IMAGES; do docker pull --platform linux/amd64 "$image"; done
+          docker save $IMAGES | gzip -9 > "lagerfuchs-images-$VERSION-amd64.tar.gz"
+          sha256sum install.sh "lagerfuchs-images-$VERSION-amd64.tar.gz" > SHA256SUMS
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            install.sh
+            lagerfuchs-images-*.tar.gz
+            SHA256SUMS

@@ -1,0 +1,15 @@
+# Tägliches Backup – wird von lagerfuchs-backup.timer gestartet.
+#
+#   sudo cp deploy/systemd/lagerfuchs-backup.* /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now lagerfuchs-backup.timer
+[Unit]
+Description=Lagerfuchs Backup (Datenbank und Konfiguration)
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/lagerfuchs
+Environment=BACKUP_DIR=/var/backups/lagerfuchs
+Environment=RETENTION_DAYS=14
+ExecStart=/usr/bin/bash /opt/lagerfuchs/scripts/backup.sh

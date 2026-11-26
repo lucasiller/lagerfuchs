@@ -1,0 +1,10 @@
+[Unit]
+Description=Lagerfuchs Backup täglich um 02:30 Uhr
+
+[Timer]
+OnCalendar=*-*-* 02:30:00
+RandomizedDelaySec=10m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

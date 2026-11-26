@@ -1,0 +1,53 @@
+# Overlay für Entwicklung, Test und Demo (VMware-VM).
+# Unterschiede zur Produktion:
+#   - Quellcode per Bind-Mount, Hot-Reload in Backend und Frontend
+#   - Test-LDAP-Container als Ersatz für das Active Directory
+#   - PostgreSQL zusätzlich auf 127.0.0.1:5432 der VM erreichbar (psql, DBeaver per SSH-Tunnel)
+services:
+  db:
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  backend:
+    build:
+      target: dev
+    image: lagerfuchs-backend:dev
+    volumes:
+      - ./backend:/app
+    depends_on:
+      ldap:
+        condition: service_started
+
+  frontend:
+    build:
+      target: dev
+    image: lagerfuchs-frontend:dev
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+
+  proxy:
+    environment:
+      FRONTEND_UPSTREAM: frontend:5173
+      # Der Vite-Dev-Server bindet für Hot-Reload ein Inline-Skript ein
+      CSP_SCRIPT_SRC: "'self' 'unsafe-inline'"
+
+  ldap:
+    image: osixia/openldap:1.5.0
+    restart: unless-stopped
+    command: ["--copy-service"]
+    environment:
+      LDAP_ORGANISATION: "Lagerfuchs Lab"
+      LDAP_DOMAIN: "lab.local"
+      LDAP_ADMIN_PASSWORD: ${LDAP_BIND_PASSWORD}
+      LDAP_TLS: "false"
+    volumes:
+      - ./dev/ldap/bootstrap.ldif:/container/service/slapd/assets/config/bootstrap/ldif/custom/50-lagerfuchs.ldif:ro
+      - ldap-data:/var/lib/ldap
+      - ldap-config:/etc/ldap/slapd.d
+    networks:
+      - backend
+
+volumes:
+  ldap-data:
+  ldap-config:

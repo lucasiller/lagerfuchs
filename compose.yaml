@@ -1,0 +1,117 @@
+# Basis-Definition – gilt für Entwicklung UND Produktion.
+# Die Umgebung wird über COMPOSE_FILE in der .env gewählt:
+#   Entwicklung: compose.yaml:compose.dev.yaml
+#   Produktion:  compose.yaml:compose.prod.yaml
+name: lagerfuchs
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-common: &common
+  restart: unless-stopped
+  logging: *default-logging
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  db:
+    <<: *common
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      TZ: ${TZ:-Europe/Berlin}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    networks:
+      - backend
+
+  backend:
+    <<: *common
+    build:
+      context: ./backend
+      target: prod
+    image: ${IMAGE_PREFIX:-ghcr.io/lucasiller/lagerfuchs}-backend:${APP_VERSION:-latest}
+    env_file:
+      - .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+    volumes:
+      # interne CA-Zertifikate (LDAPS) – im Container unter /certs/ca.crt
+      - ./certs/ca:/certs:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health/ready', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - backend
+      - frontend
+
+  frontend:
+    <<: *common
+    build:
+      context: ./frontend
+      target: prod
+    image: ${IMAGE_PREFIX:-ghcr.io/lucasiller/lagerfuchs}-frontend:${APP_VERSION:-latest}
+    networks:
+      - frontend
+
+  proxy:
+    <<: *common
+    image: nginx:1.30-alpine
+    environment:
+      SERVER_NAME: ${SERVER_NAME}
+      FRONTEND_UPSTREAM: frontend:8080
+      FRAME_ANCESTORS: ${FRAME_ANCESTORS:-'self'}
+      # Skripte nur aus eigenen Dateien (das Dev-Overlay lockert das für den Vite-Dev-Server)
+      CSP_SCRIPT_SRC: "'self'"
+      # Vorgeschaltete Proxys (z. B. Connector des Entra-Anwendungsproxys), deren X-Forwarded-For gilt
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+      TZ: ${TZ:-Europe/Berlin}
+    # Erst die Liste der vertrauenswürdigen Proxys schreiben, dann der normale Start des Images
+    command: ["/bin/sh", "-c", "sh /etc/nginx/realip.sh && exec /docker-entrypoint.sh nginx -g 'daemon off;'"]
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+    volumes:
+      - ./proxy/templates:/etc/nginx/templates:ro
+      - ./proxy/realip.sh:/etc/nginx/realip.sh:ro
+      - ./certs/server:/etc/nginx/certs:ro
+    depends_on:
+      - backend
+      - frontend
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - frontend
+
+volumes:
+  db-data:
+
+networks:
+  # backend: Datenbank und Verzeichnisdienst – vom Proxy aus nicht erreichbar
+  backend:
+  frontend:
